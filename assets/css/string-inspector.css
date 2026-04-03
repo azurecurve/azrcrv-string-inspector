@@ -1,0 +1,225 @@
+/* ==========================================================================
+   String Inspector — front-end styles
+   ========================================================================== */
+
+/* Wrapper */
+.azrcrv-stri-wrap {
+	max-width: 100%;
+	margin: 1.5em 0;
+	font-family: inherit;
+}
+
+/* Form area */
+.azrcrv-stri-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0.6em;
+	margin-bottom: 1.2em;
+}
+
+.azrcrv-stri-label {
+	display: block;
+	width: 100%;
+	font-weight: 600;
+	margin-bottom: 0.2em;
+}
+
+.azrcrv-stri-textarea {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 0.5em 0.7em;
+	font-family: monospace;
+	font-size: 0.95em;
+	border: 1px solid #aaa;
+	border-radius: 3px;
+	resize: vertical;
+	background: #fff;
+	color: #111;
+}
+
+.azrcrv-stri-textarea:focus {
+	outline: 2px solid #007FFF;
+	border-color: #007FFF;
+}
+
+.azrcrv-stri-button {
+	padding: 0.45em 1.2em;
+	font-size: 1em;
+	font-weight: 600;
+	background: #007FFF;
+	color: #fff;
+	border: none;
+	border-radius: 3px;
+	cursor: pointer;
+	transition: background 0.15s;
+}
+
+.azrcrv-stri-button:hover,
+.azrcrv-stri-button:focus {
+	background: #0057cc;
+	outline: none;
+}
+
+.azrcrv-stri-button:disabled {
+	background: #999;
+	cursor: not-allowed;
+}
+
+/* Spinner */
+.azrcrv-stri-spinner {
+	display: inline-block;
+	width: 18px;
+	height: 18px;
+	border: 3px solid #ccc;
+	border-top-color: #007FFF;
+	border-radius: 50%;
+	opacity: 0;
+	transition: opacity 0.2s;
+	align-self: center;
+}
+
+.azrcrv-stri-spinner.azrcrv-stri-spinner-active {
+	opacity: 1;
+	animation: azrcrv-stri-spin 0.7s linear infinite;
+}
+
+@keyframes azrcrv-stri-spin {
+	to { transform: rotate( 360deg ); }
+}
+
+/* Summary bar */
+.azrcrv-stri-summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1em;
+	align-items: center;
+	margin-bottom: 0.8em;
+	font-size: 0.95em;
+}
+
+.azrcrv-stri-total {
+	font-weight: 600;
+}
+
+.azrcrv-stri-special-count {
+	padding: 0.2em 0.6em;
+	border-radius: 3px;
+	font-weight: 600;
+}
+
+.azrcrv-stri-has-special {
+	background: #fde8e8;
+	color: #b00;
+	border: 1px solid #f5a0a0;
+}
+
+.azrcrv-stri-all-clear {
+	background: #e6f4ea;
+	color: #185a1e;
+	border: 1px solid #a0d4a8;
+}
+
+/* Table */
+.azrcrv-stri-table-wrap {
+	overflow-x: auto;
+}
+
+.azrcrv-stri-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.88em;
+	line-height: 1.4;
+}
+
+.azrcrv-stri-table th {
+	background: #f0f0f0;
+	color: #333;
+	text-align: left;
+	padding: 0.45em 0.7em;
+	border-bottom: 2px solid #007FFF;
+	white-space: nowrap;
+}
+
+.azrcrv-stri-table td {
+	padding: 0.35em 0.7em;
+	border-bottom: 1px solid #e0e0e0;
+	vertical-align: middle;
+}
+
+.azrcrv-stri-table tbody tr:nth-child( even ) {
+	background: #f9f9f9;
+}
+
+.azrcrv-stri-table tbody tr:hover {
+	background: #eef4ff;
+}
+
+/* Flagged rows */
+.azrcrv-stri-row-special {
+	background: #fde8e8 !important;
+}
+
+.azrcrv-stri-row-special:hover {
+	background: #f9d0d0 !important;
+}
+
+/* Column widths */
+.azrcrv-stri-col-pos      { width: 3.5em;  text-align: right; color: #666; }
+.azrcrv-stri-col-glyph    { width: 4em;    text-align: center; font-size: 1.1em; }
+.azrcrv-stri-col-unicode  { width: 5.5em;  }
+.azrcrv-stri-col-hex      { width: 5em;    }
+.azrcrv-stri-col-dec      { width: 4em;    }
+.azrcrv-stri-col-category { width: 14em;   }
+.azrcrv-stri-col-note     { }
+
+/* Glyph cells */
+.azrcrv-stri-glyph {
+	display: inline-block;
+	font-family: monospace;
+}
+
+.azrcrv-stri-glyph-ctrl {
+	color: #888;
+	font-size: 0.8em;
+}
+
+.azrcrv-stri-glyph-invis {
+	color: #b00;
+	font-size: 0.75em;
+	font-style: italic;
+}
+
+/* Code elements */
+.azrcrv-stri-table code {
+	font-family: monospace;
+	font-size: 0.95em;
+	background: transparent;
+	padding: 0;
+}
+
+/* Messages */
+.azrcrv-stri-empty,
+.azrcrv-stri-error {
+	padding: 0.6em 0.9em;
+	border-radius: 3px;
+	font-size: 0.95em;
+}
+
+.azrcrv-stri-empty {
+	background: #f5f5f5;
+	color: #555;
+	border: 1px solid #ddd;
+}
+
+.azrcrv-stri-error {
+	background: #fde8e8;
+	color: #b00;
+	border: 1px solid #f5a0a0;
+}
+
+/* Admin-style CSS (injected into the page for admin.css) */
+.azrcrv-stri-admin-note {
+	color: #666;
+	font-style: italic;
+}
