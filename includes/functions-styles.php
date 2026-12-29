@@ -43,14 +43,14 @@ function enqueue_frontend_assets() {
 		PLUGIN_HYPHEN . '-frontend',
 		plugins_url( '../assets/css/string-inspector.css', __FILE__ ),
 		array(),
-		'1.0.0'
+		'1.1.0'
 	);
 
 	wp_register_script(
 		PLUGIN_HYPHEN . '-frontend',
 		plugins_url( '../assets/jquery/string-inspector.js', __FILE__ ),
 		array( 'jquery' ),
-		'1.0.0',
+		'1.1.0',
 		true
 	);
 
@@ -60,6 +60,7 @@ function enqueue_frontend_assets() {
 		'azrcrv_stri',
 		array(
 			'ajax_url' => admin_url( 'admin-ajax.php' ),
+			'error' => __( 'Inspection failed. Please try again or refresh the page.', 'azrcrv-stri' ),
 			'nonce'    => wp_create_nonce( PLUGIN_HYPHEN . '-inspect' ),
 		)
 	);

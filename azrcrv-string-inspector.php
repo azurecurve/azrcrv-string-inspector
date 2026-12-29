@@ -3,9 +3,9 @@
  * ------------------------------------------------------------------------------
  * Plugin Name:		String Inspector
  * Description:		Embed a character inspector on any page via the [azrcrv_string_inspector] shortcode. Paste text into the textarea and click Inspect to see every character — useful for spotting invisible or special characters that cause import problems.
- * Version:			1.0.0
+ * Version:			1.1.0
  * Requires CP:		1.0
- * Requires PHP:	7.4
+ * Requires PHP:	8.2
  * Author:			azurecurve
  * Author URI:		https://development.azurecurve.co.uk/classicpress-plugins/
  * Plugin URI:		https://development.azurecurve.co.uk/classicpress-plugins/string-inspector/

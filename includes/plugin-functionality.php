@@ -41,7 +41,9 @@ function shortcode_string_inspector( $atts ) {
 		'azrcrv_string_inspector'
 	);
 
-	$rows        = max( 2, (int) $atts['rows'] );
+	static $instance = 0;
+	$input_id = 'azrcrv-stri-input-' . ++$instance;
+	$rows = min( 50, max( 2, (int) $atts['rows'] ) );
 	$placeholder = esc_attr( $atts['placeholder'] );
 	$button_text = esc_html( $atts['button_text'] );
 
@@ -50,24 +52,24 @@ function shortcode_string_inspector( $atts ) {
 	<div class="azrcrv-stri-wrap">
 
 		<div class="azrcrv-stri-form">
-			<label for="azrcrv-stri-input" class="azrcrv-stri-label">
+			<label for="<?php echo esc_attr( $input_id ); ?>" class="azrcrv-stri-label">
 				<?php esc_html_e( 'Paste text to inspect:', 'azrcrv-stri' ); ?>
 			</label>
 			<textarea
-				id="azrcrv-stri-input"
+				id="<?php echo esc_attr( $input_id ); ?>"
 				class="azrcrv-stri-textarea"
 				rows="<?php echo esc_attr( $rows ); ?>"
 				placeholder="<?php echo $placeholder; ?>"
 				spellcheck="false"
 				autocomplete="off"
 			></textarea>
-			<button type="button" id="azrcrv-stri-btn" class="azrcrv-stri-button">
+			<button type="button" class="azrcrv-stri-button">
 				<?php echo $button_text; ?>
 			</button>
-			<span class="azrcrv-stri-spinner" id="azrcrv-stri-spinner" aria-hidden="true"></span>
+			<span class="azrcrv-stri-spinner" aria-hidden="true"></span>
 		</div>
 
-		<div id="azrcrv-stri-results" class="azrcrv-stri-results" aria-live="polite"></div>
+		<div class="azrcrv-stri-results" aria-live="polite"></div>
 
 	</div>
 	<?php
@@ -84,7 +86,16 @@ function ajax_inspect() {
 
 	// Deliberately not sanitising — we need the raw text including any odd characters.
 	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-	$text = isset( $_POST['text'] ) ? wp_unslash( $_POST['text'] ) : '';
+	if ( ! isset( $_POST['text'] ) || ! is_string( $_POST['text'] ) ) {
+		wp_send_json_error( array( 'message' => __( 'Invalid text input.', 'azrcrv-stri' ) ), 400 );
+	}
+	$text = wp_unslash( $_POST['text'] );
+	if ( strlen( $text ) > 20000 || preg_match( '//u', $text ) !== 1 ) {
+		wp_send_json_error( array( 'message' => __( 'Enter valid UTF-8 text within 20,000 bytes.', 'azrcrv-stri' ) ), 400 );
+	}
+	if ( preg_match_all( '/./us', $text ) > 5000 ) {
+		wp_send_json_error( array( 'message' => __( 'Enter no more than 5,000 Unicode code points.', 'azrcrv-stri' ) ), 400 );
+	}
 
 	$html = build_results_html( $text );
 
@@ -108,16 +119,19 @@ function build_results_html( $text ) {
 	// Split into UTF-8 code-points.
 	$chars = preg_split( '//u', $text, -1, PREG_SPLIT_NO_EMPTY );
 	if ( $chars === false ) {
-		$chars = str_split( $text ); // Fallback for malformed UTF-8.
+		return '<p>' . esc_html__( 'Invalid UTF-8 text.', 'azrcrv-stri' ) . '</p>';
 	}
 
 	$total         = count( $chars );
 	$special_count = 0;
 
 	// Pre-scan for special character count.
-	foreach ( $chars as $char ) {
-		$cp = mb_ord( $char, 'UTF-8' );
-		if ( is_special_character( $cp ) ) {
+	
+	$first = strspn( $text, " " );
+	$last = $total - strspn( strrev( $text ), " " );
+	foreach ( $chars as $index => $char ) {
+		$cp = code_point( $char );
+		if ( ( is_special_character( $cp ) || ( $cp === 32 && ( $index < $first || $index >= $last ) ) ) ) {
 			$special_count++;
 		}
 	}
@@ -163,13 +177,13 @@ function build_results_html( $text ) {
 
 	foreach ( $chars as $index => $char ) {
 		$pos       = $index + 1;
-		$cp        = mb_ord( $char, 'UTF-8' );
+		$cp        = code_point( $char );
 		$unicode   = 'U+' . strtoupper( sprintf( '%04X', $cp ) );
 		$hex       = '0x' . strtoupper( sprintf( '%02X', $cp ) );
 		$dec       = $cp;
-		$category  = get_unicode_category( $cp );
+		$category  = get_unicode_category( $cp, $char );
 		$note      = get_character_note( $cp );
-		$is_special = is_special_character( $cp );
+		$is_special = ( is_special_character( $cp ) || ( $cp === 32 && ( $index < $first || $index >= $last ) ) );
 
 		$row_class = $is_special ? ' class="azrcrv-stri-row-special"' : '';
 
@@ -178,9 +192,9 @@ function build_results_html( $text ) {
 			// Control character — show the Unicode control picture (U+2400+).
 			$control_picture = ( $cp <= 0x1F ) ? '&#x' . strtoupper( sprintf( '%04X', 0x2400 + $cp ) ) . ';' : '&#xFFFD;';
 			$glyph           = '<span class="azrcrv-stri-glyph azrcrv-stri-glyph-ctrl" title="' . esc_attr( $note ) . '">' . $control_picture . '</span>';
-		} elseif ( in_array( $cp, array( 0x00AD, 0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x2060, 0xFEFF, 0x202A, 0x202B, 0x202C, 0x202F ), true ) ) {
+		} elseif ( $cp === 32 || preg_match( '/[\p{Z}\p{Cf}]/u', $char ) ) {
 			// Invisible Unicode characters — show a placeholder.
-			$glyph = '<span class="azrcrv-stri-glyph azrcrv-stri-glyph-invis" title="' . esc_attr( $note ) . '">[invis]</span>';
+			$glyph = '<span class="azrcrv-stri-glyph azrcrv-stri-glyph-invis" title="' . esc_attr( $note ) . '">' . esc_html( $cp === 32 ? '[space]' : '[invis]' ) . '</span>';
 		} else {
 			$glyph = '<span class="azrcrv-stri-glyph" lang="">' . esc_html( $char ) . '</span>';
 		}
@@ -210,21 +224,32 @@ function build_results_html( $text ) {
  * @param int $cp Unicode code point.
  * @return string Category label.
  */
-function get_unicode_category( int $cp ): string {
-	if ( $cp === 0x0020 )                          { return __( 'Space',                    'azrcrv-stri' ); }
-	if ( $cp < 32 || ( $cp >= 127 && $cp < 160 ) ) { return __( 'Control character',        'azrcrv-stri' ); }
-	if ( $cp >= 48 && $cp <= 57 )                  { return __( 'Digit',                    'azrcrv-stri' ); }
-	if ( $cp >= 65 && $cp <= 90 )                  { return __( 'Uppercase letter',          'azrcrv-stri' ); }
-	if ( $cp >= 97 && $cp <= 122 )                 { return __( 'Lowercase letter',          'azrcrv-stri' ); }
-	if ( $cp >= 32 && $cp < 127 )                  { return __( 'ASCII punctuation/symbol',  'azrcrv-stri' ); }
-	if ( $cp === 0x00A0 )                          { return __( 'No-break space',            'azrcrv-stri' ); }
-	if ( $cp >= 0x00C0 && $cp <= 0x00FF )          { return __( 'Latin-1 supplement letter','azrcrv-stri' ); }
-	if ( $cp >= 0x0100 && $cp <= 0x024F )          { return __( 'Latin extended letter',    'azrcrv-stri' ); }
-	if ( $cp >= 0x0300 && $cp <= 0x036F )          { return __( 'Combining diacritic',      'azrcrv-stri' ); }
-	if ( $cp >= 0x2000 && $cp <= 0x206F )          { return __( 'General punctuation/space','azrcrv-stri' ); }
-	if ( $cp >= 0x2600 && $cp <= 0x27BF )          { return __( 'Miscellaneous symbol',     'azrcrv-stri' ); }
-	if ( $cp >= 0x1F000 )                          { return __( 'Emoji/pictograph',          'azrcrv-stri' ); }
-	return __( 'Unicode character', 'azrcrv-stri' );
+function code_point( string $char ): int {
+	$bytes = array_values( unpack( 'C*', $char ) );
+	$n = count( $bytes );
+	if ( $n === 1 ) { return $bytes[0]; }
+	$cp = $bytes[0] & ( 0x7F >> $n );
+	for ( $i = 1; $i < $n; $i++ ) { $cp = ( $cp << 6 ) | ( $bytes[$i] & 0x3F ); }
+	return $cp;
+}
+
+function get_unicode_category( int $cp, string $char ): string {
+	$categories = array(
+		'Lu' => __( 'Uppercase letter', 'azrcrv-stri' ),
+		'Ll' => __( 'Lowercase letter', 'azrcrv-stri' ),
+		'L' => __( 'Letter', 'azrcrv-stri' ),
+		'M' => __( 'Combining mark', 'azrcrv-stri' ),
+		'N' => __( 'Number', 'azrcrv-stri' ),
+		'Z' => __( 'Space/separator', 'azrcrv-stri' ),
+		'Cc' => __( 'Control character', 'azrcrv-stri' ),
+		'Cf' => __( 'Format character', 'azrcrv-stri' ),
+		'P' => __( 'Punctuation', 'azrcrv-stri' ),
+		'S' => __( 'Symbol', 'azrcrv-stri' ),
+	);
+	foreach ( $categories as $property => $label ) {
+		if ( preg_match( '/\p{' . $property . '}/u', $char ) ) { return $label; }
+	}
+	return __( 'Other Unicode character', 'azrcrv-stri' );
 }
 
 /**
@@ -306,5 +331,5 @@ function is_special_character( int $cp ): bool {
 		0xFEFF, // BOM.
 		0xFFFD, // Replacement character.
 	);
-	return in_array( $cp, $flagged, true );
+	return in_array( $cp, $flagged, true ) || ( $cp >= 0x2000 && $cp <= 0x200A ) || ( $cp >= 0x2028 && $cp <= 0x202E ) || ( $cp >= 0x2061 && $cp <= 0x206F ) || in_array( $cp, array( 0x061C, 0x1680, 0x180E, 0x205F, 0x3000 ), true );
 }

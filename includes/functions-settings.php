@@ -84,8 +84,8 @@ function save_options() {
 	if ( ! empty( $_POST ) && check_admin_referer( PLUGIN_HYPHEN, PLUGIN_HYPHEN . '-nonce' ) ) {
 		$options = get_option_with_defaults( PLUGIN_HYPHEN );
 
-		$options['placeholder'] = sanitize_text_field( $_POST['placeholder'] ?? $options['placeholder'] );
-		$options['button_text'] = sanitize_text_field( $_POST['button_text'] ?? $options['button_text'] );
+		$options['placeholder'] = isset( $_POST['placeholder'] ) && is_string( $_POST['placeholder'] ) ? sanitize_text_field( wp_unslash( $_POST['placeholder'] ) ) : $options['placeholder'];
+		$options['button_text'] = isset( $_POST['button_text'] ) && is_string( $_POST['button_text'] ) ? sanitize_text_field( wp_unslash( $_POST['button_text'] ) ) : $options['button_text'];
 
 		update_option( PLUGIN_HYPHEN, $options );
 

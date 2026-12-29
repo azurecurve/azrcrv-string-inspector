@@ -4,13 +4,16 @@
 
 	$( function () {
 
-		var $btn     = $( '#azrcrv-stri-btn' );
-		var $input   = $( '#azrcrv-stri-input' );
-		var $results = $( '#azrcrv-stri-results' );
-		var $spinner = $( '#azrcrv-stri-spinner' );
+		$( '.azrcrv-stri-wrap' ).each( function () {
+		var $wrap = $( this );
+		var $btn = $wrap.find( '.azrcrv-stri-button' );
+		var $input = $wrap.find( '.azrcrv-stri-textarea' );
+		var $results = $wrap.find( '.azrcrv-stri-results' );
+		var $spinner = $wrap.find( '.azrcrv-stri-spinner' );
 
 		$btn.on( 'click', function () {
 
+			if ( $btn.prop( 'disabled' ) ) { return; }
 			var text = $input.val();
 
 			$results.empty();
@@ -29,11 +32,11 @@
 					if ( response.success ) {
 						$results.html( response.data.html );
 					} else {
-						$results.html( '<p class="azrcrv-stri-error">An error occurred. Please try again.</p>' );
+						$results.text( azrcrv_stri.error );
 					}
 				},
-				error: function () {
-					$results.html( '<p class="azrcrv-stri-error">A network error occurred. Please try again.</p>' );
+				error: function ( xhr ) {
+					$results.text( xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message || azrcrv_stri.error );
 				},
 				complete: function () {
 					$spinner.removeClass( 'azrcrv-stri-spinner-active' );
@@ -57,6 +60,7 @@
 			}
 		} );
 
+		} );
 	} );
 
 } )( jQuery );
